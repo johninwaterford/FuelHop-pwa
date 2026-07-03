@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>FuelHop – Live UK Fuel Prices</title>
+  <meta name="description" content="Find the cheapest petrol and diesel near you using live UK government price data."/>
+  <meta name="theme-color" content="#F0EEE6"/>
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="apple-touch-icon" href="/icons/icon192.png"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="FuelHop"/>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="app.css"/>
+  <link rel="stylesheet" href="routehop.css"/>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <img src="fh-logo.svg" alt="FuelHop" class="header-logo"/>
+  </header>
+
+  <!-- ── Hero ── -->
+  <div class="hero">
+    <h1>Where's the cheapest<br>fuel for you today?</h1>
+  </div>
+
+  <!-- ── Search + Slider ── -->
+  <div class="controls">
+
+    <div class="search-row">
+      <div class="search-wrap">
+        <button class="gps-btn" id="use-gps-btn" aria-label="Use GPS location">
+          <svg width="18" height="17" viewBox="0 0 22 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18.968 0.868858L1.5034 7.22259C0.474135 7.60085 0.604641 9.02359 1.69661 9.27173L9.44348 11.0468C9.84708 11.1411 10.1685 11.4272 10.2889 11.8069L12.5835 19.0512C12.9058 20.0687 14.4173 20.1196 14.7548 19.1226L20.4799 2.22767C20.7705 1.36742 19.8582 0.542479 18.968 0.868858Z" stroke="currentColor" stroke-width="1.6" stroke-miterlimit="10"/>
+          </svg>
+        </button>
+        <input type="text" id="location-input" class="search-input" placeholder="Postcode or town" autocomplete="off" spellcheck="false"/>
+        <button class="clear-btn hidden" id="clear-btn" aria-label="Clear">
+          <svg viewBox="0 0 14 14" fill="none">
+            <line x1="1" y1="1" x2="13" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="13" y1="1" x2="1" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <button class="search-btn" id="location-search-btn" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M22.6517 22.6389L15.5505 15.4707" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M9.59995 18.0204C14.1572 18.0204 17.8516 14.2911 17.8516 9.69073C17.8516 5.09038 14.1572 1.36105 9.59995 1.36105C5.04267 1.36105 1.34827 5.09038 1.34827 9.69073C1.34827 14.2911 5.04267 18.0204 9.59995 18.0204Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Radius slider -->
+    <div class="slider-wrap" id="radius-section">
+      <div class="slider-track">
+        <input type="range" id="radius-slider" class="slider" min="1" max="20" value="5" step="1"/>
+      </div>
+      <div class="slider-ticks">
+        <span>1km</span><span>5km</span><span>10km</span><span>15km</span><span>20km</span>
+      </div>
+    </div>
+    <div class="no-stations-nearby hidden" id="no-stations-nearby">
+      <p>No stations found within 20km</p>
+    </div>
+
+  </div>
+
+  <!-- ── Sort + Results ── -->
+  <div class="results-outer">
+
+    <div class="sort-bar">
+      <button class="sort-btn active" data-sort="price">
+        <img class="sort-icon" src="icon-cheapest-on.svg" alt=""/>
+        <span>Cheapest</span>
+      </button>
+      <div class="sort-divider"></div>
+      <button class="sort-btn" data-sort="distance">
+        <img class="sort-icon" src="icon-nearest-off.svg" alt=""/>
+        <span>Nearest</span>
+      </button>
+      <div class="sort-divider"></div>
+      <button class="sort-btn" data-sort="saved">
+        <img class="sort-icon" src="icon-saved-off.svg" alt=""/>
+        <span>Saved</span>
+      </button>
+    </div>
+
+    <div class="results-card">
+
+      <!-- Loading -->
+      <div id="state-loading" class="state">
+        <div class="pulse-drop">
+          <svg viewBox="0 0 36 42" fill="none">
+            <path d="M18 2C18 2 4 14 4 24A14 14 0 0 0 32 24C32 14 18 2 18 2Z" fill="#79A02E"/>
+          </svg>
+        </div>
+        <p class="state-text" id="loading-text">Locating you…</p>
+      </div>
+
+      <!-- Error -->
+      <div id="state-error" class="state hidden">
+        <p class="error-icon">⚠</p>
+        <p class="state-text" id="error-msg">Something went wrong.</p>
+        <button id="retry-btn" class="retry-btn">Try again</button>
+      </div>
+
+      <!-- Results -->
+      <div id="state-results" class="hidden">
+        <ul id="station-list" class="station-list"></ul>
+        <div class="data-footer">
+          <button class="footer-link" id="data-info-btn">UK Gov open data · Verify at the pump</button>
+        </div>
+
+        <!-- Info overlay -->
+        <div class="info-overlay hidden" id="info-overlay">
+          <div class="info-popup">
+            <div class="info-header">
+              <span class="info-title">About FuelHop Data</span>
+              <button class="info-close" id="info-close">
+                <svg viewBox="0 0 14 14" fill="none"><line x1="1" y1="1" x2="13" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="13" y1="1" x2="1" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div class="info-body">
+              <p>Prices are sourced from the UK Government's Competition and Markets Authority (CMA) open data initiative, which requires major retailers to publish live pump prices daily.</p>
+              <p>Prices are updated regularly but may not reflect real-time changes. Always verify the price at the pump before fuelling.</p>
+              <p>FuelHop covers Asda, BP, Esso, JET, Morrisons, Moto, Motor Fuel Group, Sainsbury's and Tesco. Independent stations are not included.</p>
+              <p class="info-disclaimer">Data provided for informational purposes only.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved empty -->
+      <div id="state-favourites-empty" class="state hidden">
+        <img src="icon-saved-off.svg" class="empty-icon" alt=""/>
+        <p class="state-text">No saved stations yet</p>
+        <p class="state-subtext">Tap ♥ on any station to save it</p>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+<script src="app.js"></script>
+<script src="routehop.js"></script>
+</body>
+</html>
